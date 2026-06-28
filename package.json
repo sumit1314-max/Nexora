@@ -6,13 +6,15 @@
   "workspaces": [
     "services/api",
     "apps/web",
-    "apps/mobile"
+    "apps/mobile",
+    "apps/desktop"
   ],
   "scripts": {
     "dev:api": "npm --workspace services/api run dev",
     "dev:web": "npm --workspace apps/web run dev",
     "build:api": "npm --workspace services/api run build",
     "build:web": "npm --workspace apps/web run build",
+    "build:desktop": "npm --workspace apps/web run build && node apps/desktop/copy-web-out.mjs && npm --workspace apps/desktop run build:win:portable",
     "obs:up": "docker compose -f infrastructure/observability/docker-compose.yml up -d",
     "obs:down": "docker compose -f infrastructure/observability/docker-compose.yml down",
     "firebase:emulators": "firebase emulators:start"

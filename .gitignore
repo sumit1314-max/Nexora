@@ -10,7 +10,12 @@ venv/
 dist/
 build/
 .next/
+out/
 *.tsbuildinfo
+
+# Desktop app build artifacts (large binaries — rebuild via npm run build:desktop)
+apps/desktop/release/
+apps/desktop/web-out/
 
 # Env & secrets — NEVER commit
 .env

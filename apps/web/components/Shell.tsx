@@ -8,6 +8,7 @@ import { apiFetch } from "@/lib/api";
 
 const LINKS = [
   { href: "/dashboard", label: "Memories" },
+  { href: "/capture", label: "Capture" },
   { href: "/commitments", label: "Commitments" },
   { href: "/privacy", label: "Privacy" },
 ];

@@ -14,6 +14,7 @@ import { notificationsRouter } from "./modules/notifications.js";
 import { sessionsRouter } from "./modules/sessions.js";
 import { privacyRouter } from "./modules/privacy.js";
 import { adminRouter } from "./modules/admin.js";
+import { devicesRouter } from "./modules/devices.js";
 
 export function createApp() {
   const app = express();
@@ -42,6 +43,7 @@ export function createApp() {
   app.use("/v1", notificationsRouter);  // /v1/notifications*
   app.use("/v1", privacyRouter);        // /v1/consents*, /v1/privacy/*
   app.use("/v1", adminRouter);          // /v1/admin/*
+  app.use("/v1", devicesRouter);        // /v1/devices*
 
   app.use(notFound);
   app.use(errorHandler);
