@@ -36,7 +36,7 @@ Status legend: ✅ done · 🔶 in progress · ⬜ todo · 🔒 blocked. Owners 
 | 1.7 | Memory write + embeddings + Firestore vector recall | AI/Backend | ✅ | verified live — OpenAI embeddings, Firestore KNN |
 | 1.8 | Assistant (chat) endpoint — cited answers, no-hallucination contract | AI/Backend | ✅ | verified live — cited answer + correct refusal case |
 | 1.9 | Meeting summaries | AI | ✅ | verified live (SummaryAgent + POST /v1/sessions/:id/summarize); no web UI surface yet |
-| 1.10 | Notifications (FCM: message, ai_task_done, commitment_due) | Backend | ✅ | verified live (GET /v1/notifications); FCM push deferred (D3) — in-app only for MVP. Commitment-due scheduler not yet wired (Beta) |
+| 1.10 | Notifications (FCM: message, ai_task_done, commitment_due) | Backend | ✅ | verified live; FCM push deferred (D3) — in-app only for MVP. Commitment-due scheduler wired + verified live (2026-06-29) |
 | 1.11 | Privacy: recording modes, consent capture, export, delete (erasure) | Backend | ✅ | verified live — fail-closed consent gate, export, erasure + audit log |
 | 1.12 | Web dashboard (Next.js): memory search/timeline, privacy center | Frontend | ✅ | verified live — login/signup, ask, memories, commitments, privacy center |
 | 1.13 | Mobile app (Expo): auth, capture, pairing, recall, chat | Frontend | 🔶 | code-complete (auth/capture/recall/commitments/privacy), typechecked, NOT runtime-verified — no simulator/device in this environment |
