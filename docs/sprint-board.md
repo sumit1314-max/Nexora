@@ -42,7 +42,7 @@ Status legend: ✅ done · 🔶 in progress · ⬜ todo · 🔒 blocked. Owners 
 | 1.13 | Mobile app (Expo): auth, capture, pairing, recall, chat | Frontend | 🔶 | code-complete (auth/capture/recall/commitments/privacy), typechecked, NOT runtime-verified — no simulator/device in this environment |
 | 1.14 | Admin dashboard (users, ai_task logs) | Frontend | ✅ | verified live — RBAC-gated, users + AI job log |
 | 1.15 | Tests: unit (consent/RBAC/date-parse), integration, AI evals (golden) | QA | ✅ | 32 tests passing (14 API vitest, 18 orchestrator pytest) — anti-hallucination + provenance contracts covered |
-| 1.16 | CI (GitHub Actions): lint, test, build, AI-eval subset | DevOps | 🔶 | workflow written + locally validated; not yet running (no git repo/remote yet) |
+| 1.16 | CI (GitHub Actions): lint, test, build, AI-eval subset | DevOps | ✅ | pushed to github.com/sumit1314-max/Nexora — first run passed (all 3 jobs: API, orchestrator, web) |
 
 **Phase 1 exit criteria:** commitment-extraction recall ≥ 0.9; hallucination ≈ 0 (cited or "no match"); magic moment reproducible; consent fail-closed + export/delete verified; p95 assistant < 8 s; metrics in Grafana.
 
