@@ -50,7 +50,8 @@ Vector field indexed for KNN recall (see `firestore.indexes.json` fieldOverrides
 tasks:       userId, memoryId, title, owner ('user'|'other'|'unassigned'),
              dueAt|null, status ('open'|'done'|'overdue'|'cancelled'), completedAt|null, createdAt
 commitments: userId, memoryId, text, promisor, promisee|null, dueAt|null,
-             status ('open'|'fulfilled'|'broken'|'cancelled'), evidenceSegmentId|null, createdAt
+             status ('open'|'fulfilled'|'broken'|'cancelled'), evidenceSegmentId|null,
+             dueNotifiedAt|null (set once the commitment-due reminder has fired — prevents re-notifying), createdAt
 ```
 User may flip `status`; rows created by the extraction pipeline.
 
