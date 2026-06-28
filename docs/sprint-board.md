@@ -39,7 +39,8 @@ Status legend: ✅ done · 🔶 in progress · ⬜ todo · 🔒 blocked. Owners 
 | 1.10 | Notifications (FCM: message, ai_task_done, commitment_due) | Backend | ✅ | verified live; FCM push deferred (D3) — in-app only for MVP. Commitment-due scheduler wired + verified live (2026-06-29) |
 | 1.11 | Privacy: recording modes, consent capture, export, delete (erasure) | Backend | ✅ | verified live — fail-closed consent gate, export, erasure + audit log |
 | 1.12 | Web dashboard (Next.js): memory search/timeline, privacy center | Frontend | ✅ | verified live — login/signup, ask, memories, commitments, privacy center |
-| 1.13 | Mobile app (Expo): auth, capture, pairing, recall, chat | Frontend | 🔶 | code-complete (auth/capture/recall/commitments/privacy), typechecked, NOT runtime-verified — no simulator/device in this environment |
+| 1.13 | Mobile app (Expo): auth, capture, pairing, recall, chat | Frontend | 🔶 | code-complete, typechecked, NOT runtime-verified — no simulator/device. **Superseded for now by 1.13b** (Windows desktop), which IS runtime-verified |
+| 1.13b | Desktop app (Electron, Windows): auth, capture, recall, commitments, privacy, admin | Frontend | ✅ | verified live — NEXORA.exe built + run, embedded server confirmed serving real content. Device registry added (`/v1/devices`), capture page added to web app (shared by browser + desktop) |
 | 1.14 | Admin dashboard (users, ai_task logs) | Frontend | ✅ | verified live — RBAC-gated, users + AI job log |
 | 1.15 | Tests: unit (consent/RBAC/date-parse), integration, AI evals (golden) | QA | ✅ | 32 tests passing (14 API vitest, 18 orchestrator pytest) — anti-hallucination + provenance contracts covered |
 | 1.16 | CI (GitHub Actions): lint, test, build, AI-eval subset | DevOps | ✅ | pushed to github.com/sumit1314-max/Nexora — first run passed (all 3 jobs: API, orchestrator, web) |
