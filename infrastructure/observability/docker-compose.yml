@@ -1,0 +1,57 @@
+# NEXORA self-hosted observability (OSS) — Grafana + Prometheus + Loki + Tempo
+# Replaces Grafana Cloud (see docs/requirement-deviation-notes.md D5).
+# Usage: docker compose -f infrastructure/observability/docker-compose.yml up -d
+# Grafana UI: http://localhost:3001  (admin / admin on first login)
+
+version: "3.9"
+
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: nexora-prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./data/prometheus:/prometheus
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:latest
+    container_name: nexora-loki
+    command: ["-config.file=/etc/loki/loki-config.yml"]
+    volumes:
+      - ./loki-config.yml:/etc/loki/loki-config.yml:ro
+      - ./data/loki:/loki
+    ports:
+      - "3100:3100"
+    restart: unless-stopped
+
+  tempo:
+    image: grafana/tempo:latest
+    container_name: nexora-tempo
+    command: ["-config.file=/etc/tempo/tempo-config.yml"]
+    volumes:
+      - ./tempo-config.yml:/etc/tempo/tempo-config.yml:ro
+      - ./data/tempo:/var/tempo
+    ports:
+      - "3200:3200"     # tempo query
+      - "4318:4318"     # OTLP http (services send traces here)
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: nexora-grafana
+    depends_on: [prometheus, loki, tempo]
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+    volumes:
+      - ./grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ./data/grafana:/var/lib/grafana
+    ports:
+      - "3001:3000"
+    restart: unless-stopped

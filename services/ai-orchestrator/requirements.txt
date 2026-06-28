@@ -1,0 +1,18 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+pydantic==2.9.2
+pydantic-settings==2.5.2
+httpx==0.27.2
+python-dotenv==1.0.1
+prometheus-client==0.20.0
+google-cloud-firestore==2.18.0
+# AI providers (provider-abstracted; install what you use)
+anthropic==0.39.0
+openai==1.51.0
+deepgram-sdk==3.7.0
+# observability
+opentelemetry-sdk==1.27.0
+opentelemetry-exporter-otlp-proto-http==1.27.0
+# testing
+pytest==8.3.3
+pytest-asyncio==0.24.0

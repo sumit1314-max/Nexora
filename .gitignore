@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+.pnp/
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Build output
+dist/
+build/
+.next/
+*.tsbuildinfo
+
+# Env & secrets — NEVER commit
+.env
+.env.*
+!.env.example
+**/serviceAccount*.json
+**/firebase-service-account*.json
+*.pem
+*.key
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+database-debug.log
+ui-debug.log
+
+# Expo / RN
+.expo/
+*.jks
+*.keystore
+
+# Observability local data
+infrastructure/observability/data/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Logs
+logs/
+*.log

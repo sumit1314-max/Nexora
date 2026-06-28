@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// NEXORA Cloud Storage rules — audio chunks & user media.
+// Audio lives under audio/{userId}/... with short server-side TTL (lifecycle policy).
+// Only the owner can read; uploads are size/type constrained. Deletes via erasure API.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    match /audio/{userId}/{allPaths=**} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId)
+                   && request.resource.size < 25 * 1024 * 1024            // 25 MB/chunk
+                   && request.resource.contentType.matches('audio/.*');
+    }
+
+    match /profile/{userId}/{allPaths=**} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId)
+                   && request.resource.size < 5 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

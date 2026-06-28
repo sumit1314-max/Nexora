@@ -1,0 +1,118 @@
+rules_version = '2';
+
+// NEXORA Firestore security rules
+// Principle: a user can only read/write their OWN data. Admins have broad read.
+// Role comes from Firebase Auth custom claims (set server-side via Admin SDK).
+// Writes that must keep provenance/audit integrity are server-only (deny client writes).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- helpers ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function uid() {
+      return request.auth.uid;
+    }
+    function role() {
+      return request.auth.token.role; // 'end_user' | 'admin' | 'manager' | 'developer' | 'product_owner' | 'guardian' | 'vendor'
+    }
+    function isAdmin() {
+      return isSignedIn() && (role() == 'admin');
+    }
+    function ownsDoc(resourceData) {
+      return isSignedIn() && resourceData.userId == uid();
+    }
+    function creatingOwn() {
+      return isSignedIn() && request.resource.data.userId == uid();
+    }
+
+    // ---- users (profile) ----
+    match /users/{userId} {
+      allow read: if isSignedIn() && (userId == uid() || isAdmin());
+      // user can update their own profile; role/tenant fields are server-only
+      allow create: if isSignedIn() && userId == uid();
+      allow update: if isSignedIn() && userId == uid()
+                    && !request.resource.data.diff(resource.data).affectedKeys()
+                          .hasAny(['role', 'tenantId', 'status', 'createdAt']);
+      allow delete: if isAdmin(); // user-initiated deletion goes through API (erasure flow)
+    }
+
+    // ---- devices ----
+    match /devices/{deviceId} {
+      allow read: if ownsDoc(resource.data) || isAdmin();
+      allow create: if creatingOwn();
+      allow update, delete: if ownsDoc(resource.data);
+    }
+
+    // ---- sessions (capture sessions) ----
+    match /sessions/{sessionId} {
+      allow read: if ownsDoc(resource.data) || isAdmin();
+      allow create: if creatingOwn();
+      allow update: if ownsDoc(resource.data);
+      allow delete: if ownsDoc(resource.data) || isAdmin();
+
+      // transcript segments are written by the server pipeline only
+      match /segments/{segmentId} {
+        allow read: if isSignedIn()
+                    && get(/databases/$(database)/documents/sessions/$(sessionId)).data.userId == uid();
+        allow write: if false; // server (Admin SDK) only — bypasses rules
+      }
+    }
+
+    // ---- memories (episodic / semantic / task) ----
+    // Reads are user-scoped. Writes are server-only to guarantee provenance + embeddings.
+    match /memories/{memoryId} {
+      allow read: if ownsDoc(resource.data) || isAdmin();
+      allow update: if ownsDoc(resource.data)
+                    // user may confirm/edit/soft-delete; cannot rewrite provenance
+                    && !request.resource.data.diff(resource.data).affectedKeys()
+                          .hasAny(['userId', 'sourceSegmentId', 'createdAt']);
+      allow create, delete: if false; // server-only (delete via erasure API)
+    }
+
+    // ---- tasks & commitments (user can flip status) ----
+    match /tasks/{taskId} {
+      allow read: if ownsDoc(resource.data) || isAdmin();
+      allow update: if ownsDoc(resource.data);
+      allow create, delete: if false; // created by extraction pipeline
+    }
+    match /commitments/{commitmentId} {
+      allow read: if ownsDoc(resource.data) || isAdmin();
+      allow update: if ownsDoc(resource.data);
+      allow create, delete: if false;
+    }
+
+    // ---- consents (append-only; server writes; user reads own) ----
+    match /consents/{consentId} {
+      allow read: if ownsDoc(resource.data) || isAdmin();
+      allow write: if false; // server-only, immutable log
+    }
+
+    // ---- ai_tasks (orchestrator job records) ----
+    match /ai_tasks/{taskId} {
+      allow read: if ownsDoc(resource.data) || isAdmin();
+      allow write: if false; // server-only
+    }
+
+    // ---- notifications ----
+    match /notifications/{notifId} {
+      allow read: if ownsDoc(resource.data) || isAdmin();
+      allow update: if ownsDoc(resource.data)
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt']);
+      allow create, delete: if false; // server-only
+    }
+
+    // ---- audit_logs (admin read only; server write) ----
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false; // server-only, append-only
+    }
+
+    // default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
