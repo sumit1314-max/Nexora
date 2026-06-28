@@ -84,8 +84,8 @@ This file is the single source of truth for **every place the MVP build deviates
 |---|---|
 | **Observation** | The Master Execution Prompt described generic modules (auth, profile, **chat**, AI agents, **vendor onboarding / concierge marketplace**, notifications, admin) and listed a **Vendor** role. The product is the **AI Memory Pendant** (blueprint). |
 | **Reconciliation** | The prompt's modules map onto the pendant as the **app platform scaffolding**: *auth* → Firebase Auth/RBAC; *profile* → user profile; *chat* → the **conversational AI Assistant over your memory** (ask your second brain); *AI agents* → Coordinator + Memory + Coaching agents; *notifications* → FCM (reminders, commitment-due, AI-task-done); *admin* → ops dashboard. |
-| **Vendor / concierge marketplace** | Treated as **future scope** (blueprint Phase 4 commerce/services). The `Vendor` role and marketplace data model are **not built in MVP**; the role enum reserves it. If a vendor marketplace is actually intended as part of MVP, that is a **product decision** to confirm — flagged here so it is not silently dropped. |
-| **Decision needed (open)** | Confirm whether "vendor onboarding / concierge marketplace" is in scope for MVP. Current assumption: **No** (out of MVP). |
+| **Vendor / concierge marketplace** | Treated as **future scope** (blueprint Phase 4 commerce/services). The `Vendor` role and marketplace data model are **not built in MVP**; the role enum reserves it. |
+| **Decision** | **CONFIRMED by stakeholder (2026-06-29): out of MVP.** Vendor onboarding / concierge marketplace is a Phase 2+ concern. Not built, not scheduled. |
 
 ## D9 — Audio/media storage: Firebase Cloud Storage → local disk (for now)
 
@@ -102,3 +102,4 @@ This file is the single source of truth for **every place the MVP build deviates
 ### Change log
 - 2026-06-28 — Initial deviation notes created (D1–D8) at start of Phase 0 implementation, per stakeholder decision to build the pendant product on a Firebase stack in `D:\sumit\Nexora`.
 - 2026-06-28 — D3 updated (FCM **deferred**, in-app notifications only for now) and **D9 added** (audio/media on **local disk** for now), per stakeholder decision.
+- 2026-06-29 — D8 resolved: vendor/concierge marketplace **confirmed out of MVP** by stakeholder. No longer an open decision.

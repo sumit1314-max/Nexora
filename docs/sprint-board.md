@@ -48,12 +48,17 @@ Status legend: ✅ done · 🔶 in progress · ⬜ todo · 🔒 blocked. Owners 
 
 ---
 
-## Blockers / decisions
-| ID | Item | Needs |
+## Blockers / decisions — all resolved
+| ID | Item | Resolution |
 |---|---|---|
-| B1 | Firebase project + service-account JSON | stakeholder to create project & share config (blocks *running*, not building) |
-| B2 | LLM/STT API keys (Anthropic, Deepgram) | stakeholder to provision |
-| B3 | Vendor/concierge marketplace in MVP? | product decision (deviation D8) — assumed OUT |
+| B1 | Firebase project + service-account JSON | ✅ Provisioned (2026-06-28) |
+| B2 | LLM/STT API keys (Anthropic, Deepgram, OpenAI) | ✅ Provisioned (2026-06-28) |
+| B3 | Vendor/concierge marketplace in MVP? | ✅ Confirmed OUT of MVP (2026-06-29, see deviation D8) |
+
+## Open items carried to Phase 2
+- Mobile app (1.13) needs runtime verification on a real device/simulator — none available in this dev environment.
+- AI spike (1.0) validated via pipeline mechanics + synthetic scenarios only — no human-labeled golden set of real recordings yet; revisit before production launch.
+- Cloud Storage backend (currently local disk, D9) and FCM push (currently in-app only, D3) are deliberate MVP simplifications — flip when scaling beyond a single host / adding mobile push.
 
 ## Reporting cadence
 Milestone reports use: **Completed / In Progress / Blockers / Next Steps** (execution prompt §10).
