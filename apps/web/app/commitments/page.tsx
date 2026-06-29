@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Shell from "@/components/Shell";
+import Icon from "@/components/Icon";
 import { useAuth } from "@/lib/auth-context";
 import { apiFetch, ApiError } from "@/lib/api";
 
@@ -36,19 +37,33 @@ export default function CommitmentsPage() {
 
   return (
     <Shell>
-      <h2>What did I promise?</h2>
+      <div className="page-head">
+        <h2>What did I promise?</h2>
+        <div className="sub">Commitments extracted from your captured conversations.</div>
+      </div>
       {error && <div className="error-box">{error}</div>}
       {loading ? (
-        <p className="muted">Loading…</p>
+        [0, 1].map((i) => <div key={i} className="skeleton" style={{ height: 60, marginBottom: 9 }} />)
       ) : commitments.length === 0 ? (
-        <p className="muted">No open commitments. Nothing owed — yet.</p>
+        <div className="empty">
+          <div className="icon-tile accent">
+            <Icon name="handshake" size={20} />
+          </div>
+          <h3>Nothing owed — yet</h3>
+          <p>No open commitments right now.</p>
+        </div>
       ) : (
         commitments.map((c) => (
-          <div className="card" key={c.id}>
-            <p style={{ marginTop: 0 }}>{c.text}</p>
-            <div className="muted">
-              {c.promisor} → {c.promisee || "unspecified"}
-              {c.dueAt ? ` · due ${c.dueAt}` : ""}
+          <div className="row" key={c.id}>
+            <span className="icon-tile">
+              <Icon name="handshake" size={17} />
+            </span>
+            <div className="grow">
+              <div className="title">{c.text}</div>
+              <div className="meta">
+                {c.promisor} → {c.promisee || "unspecified"}
+                {c.dueAt ? ` · due ${new Date(c.dueAt).toLocaleDateString()}` : ""}
+              </div>
             </div>
           </div>
         ))

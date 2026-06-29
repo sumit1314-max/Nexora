@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Shell from "@/components/Shell";
+import Icon from "@/components/Icon";
 import { useAuth } from "@/lib/auth-context";
 import { apiFetch, ApiError } from "@/lib/api";
+import { useToast } from "@/lib/toast";
 
 interface Task {
   id: string;
@@ -15,6 +17,7 @@ interface Task {
 
 export default function TasksPage() {
   const { getIdToken } = useAuth();
+  const toast = useToast();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +47,7 @@ export default function TasksPage() {
       const token = await getIdToken();
       await apiFetch(`/v1/tasks/${id}`, token, { method: "PATCH", body: JSON.stringify({ status }) });
       await load();
+      if (status === "done") toast("Task marked done", "success");
     } catch (e) {
       setError(e instanceof ApiError ? e.detail : "Failed to update task");
     } finally {
@@ -51,46 +55,74 @@ export default function TasksPage() {
     }
   }
 
+  const open = tasks.filter((t) => t.status === "open");
+  const done = tasks.filter((t) => t.status !== "open");
+
   return (
     <Shell>
-      <h2>Tasks</h2>
-      <p className="muted">Action items extracted from your captured conversations.</p>
+      <div className="page-head">
+        <h2>Tasks</h2>
+        <div className="sub">Action items extracted from your captured conversations.</div>
+      </div>
       {error && <div className="error-box">{error}</div>}
+
       {loading ? (
-        <p className="muted">Loading…</p>
+        [0, 1].map((i) => <div key={i} className="skeleton" style={{ height: 60, marginBottom: 9 }} />)
       ) : tasks.length === 0 ? (
-        <p className="muted">No tasks yet. Capture a conversation that contains an action item.</p>
-      ) : (
-        tasks.map((t) => (
-          <div className="card" key={t.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-            <div>
-              <div style={{ textDecoration: t.status === "done" || t.status === "cancelled" ? "line-through" : "none" }}>
-                {t.title}
-              </div>
-              <div className="muted">
-                owner: {t.owner}
-                {t.dueAt ? ` · due ${t.dueAt}` : ""} · <span className="badge">{t.status}</span>
-              </div>
-            </div>
-            <div style={{ display: "flex", gap: 6 }}>
-              {t.status === "open" && (
-                <>
-                  <button className="btn" disabled={busyId === t.id} onClick={() => setStatus(t.id, "done")}>
-                    Done
-                  </button>
-                  <button className="btn btn-secondary" disabled={busyId === t.id} onClick={() => setStatus(t.id, "cancelled")}>
-                    Cancel
-                  </button>
-                </>
-              )}
-              {t.status !== "open" && (
-                <button className="btn btn-secondary" disabled={busyId === t.id} onClick={() => setStatus(t.id, "open")}>
-                  Reopen
-                </button>
-              )}
-            </div>
+        <div className="empty">
+          <div className="icon-tile accent">
+            <Icon name="check-square" size={20} />
           </div>
-        ))
+          <h3>No tasks yet</h3>
+          <p>Capture a conversation that contains an action item.</p>
+        </div>
+      ) : (
+        <>
+          {open.map((t) => (
+            <div className="row" key={t.id}>
+              <span className="icon-tile">
+                <Icon name="check-square" size={17} />
+              </span>
+              <div className="grow">
+                <div className="title">{t.title}</div>
+                <div className="meta">
+                  owner: {t.owner}
+                  {t.dueAt ? ` · due ${new Date(t.dueAt).toLocaleDateString()}` : ""}
+                </div>
+              </div>
+              <button className="btn btn-sm" disabled={busyId === t.id} onClick={() => setStatus(t.id, "done")}>
+                Done
+              </button>
+              <button className="btn btn-ghost btn-sm" disabled={busyId === t.id} onClick={() => setStatus(t.id, "cancelled")}>
+                Cancel
+              </button>
+            </div>
+          ))}
+
+          {done.length > 0 && (
+            <>
+              <h3 className="mt-lg" style={{ marginBottom: 10 }}>
+                Completed
+              </h3>
+              {done.map((t) => (
+                <div className="row" key={t.id} style={{ opacity: 0.7 }}>
+                  <span className="icon-tile success">
+                    <Icon name="check-square" size={17} />
+                  </span>
+                  <div className="grow">
+                    <div className="title strike">{t.title}</div>
+                    <div className="meta">
+                      owner: {t.owner} · <span className="badge">{t.status}</span>
+                    </div>
+                  </div>
+                  <button className="btn btn-ghost btn-sm" disabled={busyId === t.id} onClick={() => setStatus(t.id, "open")}>
+                    Reopen
+                  </button>
+                </div>
+              ))}
+            </>
+          )}
+        </>
       )}
     </Shell>
   );

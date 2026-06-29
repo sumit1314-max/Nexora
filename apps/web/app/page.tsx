@@ -10,7 +10,7 @@ export default function Home() {
 
   useEffect(() => {
     if (loading) return;
-    router.replace(user ? "/dashboard" : "/login");
+    router.replace(user ? "/home" : "/login");
   }, [loading, user, router]);
 
   return <div className="center-screen muted">Loading…</div>;

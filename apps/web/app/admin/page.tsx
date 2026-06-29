@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Shell from "@/components/Shell";
+import Icon from "@/components/Icon";
 import { useAuth } from "@/lib/auth-context";
 import { apiFetch, ApiError } from "@/lib/api";
 
@@ -50,8 +51,11 @@ export default function AdminPage() {
 
   return (
     <Shell>
-      <h2>Admin console</h2>
-      {loading && <p className="muted">Loading…</p>}
+      <div className="page-head">
+        <h2>Admin console</h2>
+        <div className="sub">Users and AI job activity across the workspace.</div>
+      </div>
+      {loading && <div className="skeleton" style={{ height: 100 }} />}
       {forbidden && (
         <div className="error-box">
           You don&apos;t have admin access. Ask an existing admin to grant your account the{" "}
@@ -63,26 +67,36 @@ export default function AdminPage() {
       {!loading && !forbidden && (
         <>
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>Users ({users.length})</h3>
+            <div className="card-row">
+              <h3>Users</h3>
+              <span className="badge accent">{users.length}</span>
+            </div>
             {users.map((u) => (
-              <div key={u.id} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid var(--border)" }}>
-                <span>{u.email || u.id}</span>
+              <div key={u.id} className="row" style={{ marginTop: 10, marginBottom: 0 }}>
+                <span className="icon-tile">
+                  <Icon name="users" size={16} />
+                </span>
+                <span className="grow title">{u.email || u.id}</span>
                 <span className="badge">{u.role}</span>
               </div>
             ))}
           </div>
 
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>Recent AI jobs</h3>
+            <h3>Recent AI jobs</h3>
             {aiTasks.length === 0 ? (
-              <p className="muted">No AI jobs logged yet.</p>
+              <p className="muted mt-sm">No AI jobs logged yet.</p>
             ) : (
               aiTasks.map((t) => (
-                <div key={t.id} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid var(--border)" }}>
-                  <span>
-                    {t.kind} · {t.userId.slice(0, 8)}…
+                <div key={t.id} className="row" style={{ marginTop: 10, marginBottom: 0 }}>
+                  <span className="icon-tile">
+                    <Icon name="sparkles" size={16} />
                   </span>
-                  <span className={`badge ${t.status === "error" ? "revoked" : t.status === "done" ? "granted" : ""}`}>
+                  <div className="grow">
+                    <div className="title">{t.kind}</div>
+                    <div className="meta">{t.userId.slice(0, 8)}…</div>
+                  </div>
+                  <span className={`badge ${t.status === "error" ? "danger" : t.status === "done" ? "success" : ""}`}>
                     {t.status}
                     {t.latencyMs ? ` · ${t.latencyMs}ms` : ""}
                   </span>

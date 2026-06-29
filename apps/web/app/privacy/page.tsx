@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Shell from "@/components/Shell";
+import Icon from "@/components/Icon";
 import { useAuth } from "@/lib/auth-context";
 import { apiFetch, ApiError } from "@/lib/api";
+import { useToast } from "@/lib/toast";
 
 interface Consent {
   id: string;
@@ -18,6 +20,7 @@ interface Consent {
 export default function PrivacyPage() {
   const { getIdToken, signOut } = useAuth();
   const router = useRouter();
+  const toast = useToast();
   const [consents, setConsents] = useState<Consent[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -53,6 +56,7 @@ export default function PrivacyPage() {
         body: JSON.stringify({ scope: "session", jurisdiction: "unspecified" }),
       });
       await loadConsents();
+      toast("Consent granted — capture is now allowed", "success");
     } catch (e) {
       setError(e instanceof ApiError ? e.detail : "Failed to grant consent");
     } finally {
@@ -67,6 +71,7 @@ export default function PrivacyPage() {
       const token = await getIdToken();
       await apiFetch(`/v1/consents/${id}/revoke`, token, { method: "POST" });
       await loadConsents();
+      toast("Consent revoked", "info");
     } catch (e) {
       setError(e instanceof ApiError ? e.detail : "Failed to revoke consent");
     } finally {
@@ -87,6 +92,7 @@ export default function PrivacyPage() {
       a.download = "nexora-export.json";
       a.click();
       URL.revokeObjectURL(url);
+      toast("Export downloaded", "success");
     } catch (e) {
       setError(e instanceof ApiError ? e.detail : "Export failed");
     } finally {
@@ -110,20 +116,24 @@ export default function PrivacyPage() {
 
   return (
     <Shell>
-      <h2>Privacy center</h2>
+      <div className="page-head">
+        <h2>Privacy center</h2>
+        <div className="sub">Control consent, export your data, or erase it entirely.</div>
+      </div>
       {error && <div className="error-box">{error}</div>}
 
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>Capture consent</h3>
-        <p className="muted">
-          NEXORA refuses to capture audio without an active consent on file (fail-closed).
-        </p>
+        <div className="card-row">
+          <h3>Capture consent</h3>
+          <Icon name="shield" size={18} className="dim" />
+        </div>
+        <p className="muted mt-sm">NEXORA refuses to capture audio without an active consent on file (fail-closed).</p>
         {hasActiveSessionConsent ? (
-          <span className="badge granted">Active — capture is allowed</span>
+          <span className="badge success mt-sm">Active — capture is allowed</span>
         ) : (
           <>
-            <span className="badge revoked">No active consent — capture is blocked</span>
-            <div style={{ marginTop: 12 }}>
+            <span className="badge danger mt-sm">No active consent — capture is blocked</span>
+            <div className="mt-md">
               <button className="btn" onClick={grantSessionConsent} disabled={busy}>
                 Grant session consent
               </button>
@@ -133,21 +143,21 @@ export default function PrivacyPage() {
       </div>
 
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>Consent history</h3>
+        <h3>Consent history</h3>
         {loading ? (
-          <p className="muted">Loading…</p>
+          <div className="skeleton mt-sm" style={{ height: 40 }} />
         ) : consents.length === 0 ? (
-          <p className="muted">No consent records yet.</p>
+          <p className="muted mt-sm">No consent records yet.</p>
         ) : (
           consents.map((c) => (
-            <div key={c.id} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
+            <div key={c.id} className="card-row mt-sm" style={{ paddingBottom: 10, borderBottom: "1px solid var(--border)" }}>
               <div>
-                <strong>{c.scope}</strong>{" "}
-                <span className={`badge ${c.state}`}>{c.state}</span>
-                <div className="muted">granted {new Date(c.grantedAt).toLocaleString()}</div>
+                <span style={{ fontWeight: 600, fontSize: 14 }}>{c.scope}</span>{" "}
+                <span className={`badge ${c.state === "granted" ? "success" : "danger"}`}>{c.state}</span>
+                <div className="meta mt-sm">granted {new Date(c.grantedAt).toLocaleString()}</div>
               </div>
               {c.state === "granted" && (
-                <button className="btn btn-secondary" onClick={() => revoke(c.id)} disabled={busy}>
+                <button className="btn btn-secondary btn-sm" onClick={() => revoke(c.id)} disabled={busy}>
                   Revoke
                 </button>
               )}
@@ -157,21 +167,27 @@ export default function PrivacyPage() {
       </div>
 
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>Export your data</h3>
-        <p className="muted">Download everything NEXORA has stored about you as JSON.</p>
-        <button className="btn btn-secondary" onClick={exportData} disabled={busy}>
+        <div className="card-row">
+          <h3>Export your data</h3>
+          <Icon name="download" size={18} className="dim" />
+        </div>
+        <p className="muted mt-sm">Download everything NEXORA has stored about you as JSON.</p>
+        <button className="btn btn-secondary mt-sm" onClick={exportData} disabled={busy}>
           Export as JSON
         </button>
       </div>
 
       <div className="card" style={{ borderColor: "var(--danger)" }}>
-        <h3 style={{ marginTop: 0 }}>Delete everything</h3>
-        <p className="muted">
-          Permanently deletes your memories, tasks, commitments, sessions, and recordings. This
-          cannot be undone. (Your consent and audit history are kept as a compliance record.)
+        <div className="card-row">
+          <h3>Delete everything</h3>
+          <Icon name="trash" size={18} style={{ color: "var(--danger-text)" }} />
+        </div>
+        <p className="muted mt-sm">
+          Permanently deletes your memories, tasks, commitments, sessions, and recordings. This cannot be
+          undone. Your consent and audit history are kept as a compliance record.
         </p>
         {confirmErase ? (
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="flex gap-sm mt-sm">
             <button className="btn btn-danger" onClick={eraseEverything} disabled={busy}>
               {busy ? "Deleting…" : "Yes, delete everything"}
             </button>
@@ -180,7 +196,7 @@ export default function PrivacyPage() {
             </button>
           </div>
         ) : (
-          <button className="btn btn-danger" onClick={() => setConfirmErase(true)}>
+          <button className="btn btn-danger mt-sm" onClick={() => setConfirmErase(true)}>
             Delete everything
           </button>
         )}

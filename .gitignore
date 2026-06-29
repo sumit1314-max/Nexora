@@ -17,6 +17,9 @@ out/
 apps/desktop/release/
 apps/desktop/web-out/
 
+# Local audio storage backend (user recordings — never commit)
+services/api/.data/
+
 # Env & secrets — NEVER commit
 .env
 .env.*

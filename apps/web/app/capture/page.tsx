@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import Shell from "@/components/Shell";
+import Icon from "@/components/Icon";
 import { useAuth } from "@/lib/auth-context";
 import { apiFetch, ApiError } from "@/lib/api";
+import { useToast } from "@/lib/toast";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4001";
 const DEVICE_ID_KEY = "nexora.deviceId";
@@ -15,15 +17,17 @@ function detectDeviceModel(): "desktop-app" | "web-browser" {
   return "web-browser";
 }
 
-type SessionState = "idle" | "active" | "recording";
+type SessionState = "idle" | "active" | "recording" | "uploading";
 
 export default function CapturePage() {
   const { getIdToken } = useAuth();
+  const toast = useToast();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [state, setState] = useState<SessionState>("idle");
-  const [status, setStatus] = useState<string | null>(null);
+  const [lastCapture, setLastCapture] = useState<string | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [summarizing, setSummarizing] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
 
@@ -50,6 +54,7 @@ export default function CapturePage() {
       });
       setSessionId(res.data.id);
       setState("active");
+      toast("Session started", "success");
     } catch (e) {
       if (e instanceof ApiError && e.status === 403) {
         setError("No active capture consent on file. Grant one in the Privacy tab first.");
@@ -69,7 +74,7 @@ export default function CapturePage() {
       mr.start();
       mediaRecorderRef.current = mr;
       setState("recording");
-    } catch (e) {
+    } catch {
       setError("Microphone access denied or unavailable.");
     }
   }
@@ -77,7 +82,7 @@ export default function CapturePage() {
   async function stopAndUpload() {
     const mr = mediaRecorderRef.current;
     if (!mr || !sessionId) return;
-    setStatus("Uploading…");
+    setState("uploading");
     const stopped = new Promise<Blob>((resolve) => {
       mr.onstop = () => {
         resolve(new Blob(chunksRef.current, { type: mr.mimeType || "audio/webm" }));
@@ -101,10 +106,9 @@ export default function CapturePage() {
         throw new Error(body.detail || "Upload failed");
       }
       const data = await res.json();
-      setStatus(data.data.text ? `Captured: "${data.data.text}"` : "Captured (no speech detected)");
+      setLastCapture(data.data.text ? `"${data.data.text}"` : "No speech detected in that chunk.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
-      setStatus(null);
     } finally {
       mediaRecorderRef.current = null;
       setState("active");
@@ -118,6 +122,9 @@ export default function CapturePage() {
       await apiFetch(`/v1/sessions/${sessionId}/end`, token, { method: "POST" });
       setState("idle");
       setSessionId(null);
+      setLastCapture(null);
+      setSummary(null);
+      toast("Session ended", "info");
     } catch (e) {
       setError(e instanceof ApiError ? e.detail : "Failed to end session");
     }
@@ -127,6 +134,7 @@ export default function CapturePage() {
     if (!sessionId) return;
     setError(null);
     setSummary(null);
+    setSummarizing(true);
     try {
       const token = await getIdToken();
       const res = await apiFetch<{ data: { summary: string | null } }>(`/v1/sessions/${sessionId}/summarize`, token, {
@@ -135,41 +143,89 @@ export default function CapturePage() {
       setSummary(res.data.summary || "Nothing substantive to summarize yet.");
     } catch (e) {
       setError(e instanceof ApiError ? e.detail : "Summarize failed");
+    } finally {
+      setSummarizing(false);
     }
   }
 
   return (
     <Shell>
-      <h2>Capture</h2>
+      <div className="page-head">
+        <h2>Capture</h2>
+        <div className="sub">Record a conversation chunk — it's transcribed and extracted automatically.</div>
+      </div>
       {error && <div className="error-box">{error}</div>}
 
-      <div className="card">
-        {state === "idle" && (
-          <button className="btn" onClick={startSession}>
-            Start session
-          </button>
-        )}
-        {state === "active" && (
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button className="btn" onClick={startRecording}>
-              ● Record a chunk
+      <div className="card" style={{ textAlign: "center", padding: "36px 20px" }}>
+        <button
+          onClick={state === "idle" ? startSession : state === "active" ? startRecording : state === "recording" ? stopAndUpload : undefined}
+          disabled={state === "uploading"}
+          style={{
+            width: 96,
+            height: 96,
+            borderRadius: "50%",
+            border: "none",
+            cursor: state === "uploading" ? "default" : "pointer",
+            background: state === "recording" ? "var(--danger)" : "var(--accent)",
+            color: "#fff",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            margin: "0 auto",
+            boxShadow: state === "recording" ? "0 0 0 8px var(--danger-soft)" : "0 0 0 8px var(--accent-soft)",
+            transition: "box-shadow 0.3s ease, background 0.15s ease",
+          }}
+        >
+          <Icon name={state === "recording" ? "stop" : "mic"} size={34} />
+        </button>
+
+        <div className="mt-md" style={{ fontSize: 14, fontWeight: 600 }}>
+          {state === "idle" && "Start a session to begin"}
+          {state === "active" && "Tap to record a chunk"}
+          {state === "recording" && "Recording… tap to stop"}
+          {state === "uploading" && "Transcribing…"}
+        </div>
+
+        {sessionId && (
+          <div className="flex gap-sm mt-md" style={{ justifyContent: "center" }}>
+            <button className="btn btn-secondary btn-sm" onClick={summarize} disabled={summarizing || state === "recording"}>
+              <Icon name="file-text" size={14} />
+              {summarizing ? "Summarizing…" : "Summarize session"}
             </button>
-            <button className="btn btn-secondary" onClick={summarize}>
-              Summarize session so far
-            </button>
-            <button className="btn btn-danger" onClick={endSession}>
+            <button className="btn btn-ghost btn-sm" onClick={endSession} disabled={state === "recording"}>
               End session
             </button>
           </div>
         )}
-        {state === "recording" && (
-          <button className="btn btn-danger" onClick={stopAndUpload}>
-            ■ Stop & upload
-          </button>
-        )}
-        {status && <p className="muted" style={{ marginTop: 12 }}>{status}</p>}
-        {summary && <p className="muted" style={{ marginTop: 12 }}>{summary}</p>}
       </div>
+
+      {lastCapture && (
+        <div className="card">
+          <div className="card-row">
+            <span className="muted" style={{ fontWeight: 600 }}>
+              Last capture
+            </span>
+            <Icon name="quote" size={15} className="dim" />
+          </div>
+          <p className="mt-sm" style={{ fontSize: 14 }}>
+            {lastCapture}
+          </p>
+        </div>
+      )}
+
+      {summary && (
+        <div className="card">
+          <div className="card-row">
+            <span className="muted" style={{ fontWeight: 600 }}>
+              Session summary
+            </span>
+            <Icon name="file-text" size={15} className="dim" />
+          </div>
+          <p className="mt-sm" style={{ fontSize: 14 }}>
+            {summary}
+          </p>
+        </div>
+      )}
     </Shell>
   );
 }
