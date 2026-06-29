@@ -56,6 +56,21 @@ memoryRouter.get("/commitments", requireAuth, async (req, res, next) => {
   }
 });
 
+// GET /v1/tasks?status= — list the caller's tasks (drives the Tasks UI)
+memoryRouter.get("/tasks", requireAuth, async (req, res, next) => {
+  try {
+    const { status } = z
+      .object({ status: z.enum(["open", "done", "overdue", "cancelled"]).optional() })
+      .parse(req.query);
+    let q = db.collection("tasks").where("userId", "==", req.user!.uid);
+    if (status) q = q.where("status", "==", status);
+    const snap = await q.orderBy("createdAt", "desc").limit(100).get();
+    res.json({ data: snap.docs.map((d) => ({ id: d.id, ...d.data() })) });
+  } catch (e) {
+    next(e);
+  }
+});
+
 // PATCH /v1/tasks/:id — flip task status (done/cancelled)
 memoryRouter.patch("/tasks/:id", requireAuth, async (req, res, next) => {
   try {

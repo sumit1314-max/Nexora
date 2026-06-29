@@ -19,7 +19,10 @@ npm run dev            # http://localhost:4001
 | PATCH | `/v1/me` | yes | update profile |
 | GET | `/v1/memories?type=&limit=` | yes | list memories |
 | GET | `/v1/commitments?status=open` | yes | "what did I promise?" |
+| GET | `/v1/tasks?status=` | yes | list the caller's tasks |
 | PATCH | `/v1/tasks/:id` | yes | flip task status |
+| GET | `/v1/devices` | yes | list registered devices |
+| POST | `/v1/devices` | yes | register a device (pendant/mobile/desktop/web) |
 | POST | `/v1/sessions` | yes | start a capture session (requires active consent) |
 | POST | `/v1/sessions/:id/end` | yes | end a session |
 | GET | `/v1/sessions` | yes | list own sessions |

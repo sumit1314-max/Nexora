@@ -1,8 +1,21 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4001";
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4001";
 
 export class ApiError extends Error {
   constructor(public status: number, public detail: string) {
     super(detail);
+  }
+}
+
+/** Liveness check (no auth) used by the connection indicator. */
+export async function pingBackend(timeoutMs = 4000): Promise<boolean> {
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), timeoutMs);
+    const res = await fetch(`${API_URL}/health`, { signal: ctrl.signal });
+    clearTimeout(t);
+    return res.ok;
+  } catch {
+    return false;
   }
 }
 

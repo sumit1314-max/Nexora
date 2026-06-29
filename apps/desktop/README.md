@@ -8,6 +8,11 @@ Registers itself as a `model: "desktop-app"` device on first capture (see
 `/v1/devices` — same registry the pendant blueprint defines, reused for any
 capture-capable client).
 
+## Easiest way to run + test everything
+Double-click **`Start NEXORA.bat`** in the repo root — it starts the API +
+orchestrator + this app together. Full walkthrough:
+[docs/desktop-testing-guide.md](../../docs/desktop-testing-guide.md).
+
 ## Build
 ```bash
 cd /path/to/Nexora

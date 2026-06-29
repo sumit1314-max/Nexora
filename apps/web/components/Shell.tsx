@@ -1,17 +1,46 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, pingBackend } from "@/lib/api";
 
 const LINKS = [
   { href: "/dashboard", label: "Memories" },
   { href: "/capture", label: "Capture" },
+  { href: "/tasks", label: "Tasks" },
   { href: "/commitments", label: "Commitments" },
+  { href: "/notifications", label: "Notifications" },
   { href: "/privacy", label: "Privacy" },
 ];
+
+function BackendStatus() {
+  const [online, setOnline] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const check = async () => {
+      const ok = await pingBackend();
+      if (active) setOnline(ok);
+    };
+    check();
+    const id = setInterval(check, 5000);
+    return () => {
+      active = false;
+      clearInterval(id);
+    };
+  }, []);
+
+  const color = online == null ? "var(--text-dim)" : online ? "var(--success)" : "var(--danger)";
+  const label = online == null ? "Checking…" : online ? "Backend online" : "Backend offline";
+  return (
+    <div className="muted" style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }} title={label}>
+      <span style={{ width: 8, height: 8, borderRadius: 999, background: color, display: "inline-block" }} />
+      {label}
+    </div>
+  );
+}
 
 export default function Shell({ children }: { children: ReactNode }) {
   const { user, role, loading, signOut, getIdToken } = useAuth();
@@ -47,6 +76,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           </Link>
         ))}
         <div style={{ flex: 1 }} />
+        <BackendStatus />
         <div className="muted" style={{ marginBottom: 8, wordBreak: "break-all" }}>
           {user.email}
         </div>

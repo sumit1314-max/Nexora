@@ -1,4 +1,4 @@
-const { app, BrowserWindow, session } = require("electron");
+const { app, BrowserWindow, Menu, session, shell } = require("electron");
 const path = require("node:path");
 const http = require("node:http");
 const fs = require("node:fs");
@@ -14,6 +14,7 @@ const MIME_TYPES = {
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
+  ".txt": "text/plain",
 };
 
 /** Minimal static file server — serves the bundled Next.js export. Loading
@@ -40,6 +41,66 @@ function startStaticServer() {
   });
 }
 
+function buildMenu(win) {
+  // A testing-focused menu so the whole app can be exercised by hand:
+  // reload (after restarting the backend), DevTools (to watch network/console),
+  // zoom, and the standard edit shortcuts (copy/paste in inputs).
+  const template = [
+    {
+      label: "App",
+      submenu: [
+        { role: "quit" },
+      ],
+    },
+    {
+      label: "View",
+      submenu: [
+        { role: "reload", accelerator: "CmdOrCtrl+R" },
+        { role: "forceReload" },
+        { role: "toggleDevTools", accelerator: "F12" },
+        { type: "separator" },
+        { role: "resetZoom" },
+        { role: "zoomIn" },
+        { role: "zoomOut" },
+        { type: "separator" },
+        { role: "togglefullscreen" },
+      ],
+    },
+    {
+      label: "Edit",
+      submenu: [
+        { role: "undo" },
+        { role: "redo" },
+        { type: "separator" },
+        { role: "cut" },
+        { role: "copy" },
+        { role: "paste" },
+        { role: "selectAll" },
+      ],
+    },
+    {
+      label: "Help",
+      submenu: [
+        {
+          label: "NEXORA on GitHub",
+          click: () => shell.openExternal("https://github.com/sumit1314-max/Nexora"),
+        },
+      ],
+    },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+const ERROR_HTML = (detail) => `data:text/html,
+  <body style="font-family:system-ui;background:#0b0d12;color:#e8eaf0;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
+    <div style="max-width:520px;text-align:center">
+      <h2>NEXORA couldn't load its UI</h2>
+      <p style="color:#9aa1b2">${encodeURIComponent(detail)}</p>
+      <p style="color:#9aa1b2">Press <b>Ctrl+R</b> to retry. If this persists, rebuild with
+      <code>npm run build:desktop</code>.</p>
+    </div>
+  </body>`;
+
 async function createWindow() {
   // Auto-grant mic access — there's no OS-level permission prompt to chain
   // off on Windows the way macOS/Android have, so the app-level prompt
@@ -51,18 +112,35 @@ async function createWindow() {
   const port = await startStaticServer();
 
   const win = new BrowserWindow({
-    width: 1100,
-    height: 800,
+    width: 1200,
+    height: 860,
     title: "NEXORA",
+    backgroundColor: "#0b0d12",
+    show: false, // avoid a white flash; show once the renderer is ready
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
     },
   });
+
+  buildMenu(win);
+
+  win.once("ready-to-show", () => win.show());
+  win.webContents.on("did-fail-load", (_e, _code, desc, validatedURL) => {
+    // Ignore aborted client-side navigations (Next.js prefetch races)
+    if (desc === "ERR_ABORTED") return;
+    win.loadURL(ERROR_HTML(`${desc} while loading ${validatedURL}`));
+    win.show();
+  });
+
   win.loadURL(`http://127.0.0.1:${port}/`);
 }
 
 app.whenReady().then(createWindow);
+
+app.on("activate", () => {
+  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+});
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
